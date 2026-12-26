@@ -1,4 +1,4 @@
 // Public settings. The publishable key is safe in the browser: row level security protects the data.
 export const SUPABASE_URL = 'https://drvauvzrceuspfjbghra.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_CXEZS9rIvDbcvFYHZZzFGg_DxSIxr2h';
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';

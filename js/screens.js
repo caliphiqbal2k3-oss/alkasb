@@ -2,6 +2,7 @@
 import * as db from './db.js';
 import { esc, icon, tree, STAGES, stageOf, daysBetween } from './ui.js';
 import * as SK from './skills.js';
+import * as ST from './study.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -77,8 +78,7 @@ export const SCREENS = {
       ${s ? `<button data-act="skill-edit:${s.id}" class="press" style="align-self:flex-end;margin-top:-4px;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:99px;background:rgba(251,244,228,.95);border:1px solid #E5D6B3;font-size:13px;font-weight:800;color:#0F3D3E;box-shadow:0 4px 10px rgba(16,40,42,.08)">${icon('edit', '#0F3D3E', 14, 2.2)}Edit skill</button>` : ''}
       <div style="height:6px"></div>${SK.skillBody()}</div>`;
   },
-  study: () => `<div class="pad">${header('FOCUS SESSION', 'Study')}
-    ${soon(3, 'Focus timer and sessions', ['25 / 45 / 60 min sessions', 'Growing sprout', 'What did you learn?', 'Session history'])}
+  study: () => `<div class="pad">${header('FOCUS SESSION', 'Study')}${ST.studyBody()}
     ${soon(4, 'My Week', ['Classes, gym, WINGRA, hostel', 'Exam dates', 'Suggested study slots'])}</div>`,
   port: () => `${scene('port')}<div class="pad">${header('PROOF OF YOUR SKILLS', 'Portfolio')}<div style="height:56px"></div>
     ${soon(6, 'Projects, certificates, career', ['Project cards', 'Gold medals', 'Career checklist'])}</div>`,

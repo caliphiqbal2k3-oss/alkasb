@@ -1,7 +1,7 @@
 // AL KASB · offline support. Bump VERSION with every release so phones pick up the update.
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const CACHE = 'alkasb-' + VERSION;
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/db.js', 'js/ui.js', 'js/screens.js', 'js/config.js', 'js/skills.js', 'js/seed.js',
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/db.js', 'js/ui.js', 'js/screens.js', 'js/config.js', 'js/skills.js', 'js/seed.js', 'js/study.js',
   'manifest.webmanifest', 'img/logo.png', 'img/home.jpg', 'img/skills.jpg', 'img/port.jpg', 'img/footer.jpg', 'img/study.jpg', 'img/sunset.jpg',
   ...[1, 2, 3, 4, 5, 6].flatMap(n => [`img/tree${n}.webp`, `img/tree${n}-s.webp`]), 'icons/icon-180.png', 'icons/icon-192.png'];
 

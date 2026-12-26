@@ -4,6 +4,7 @@ import { VERSION } from './config.js';
 import { SCREENS, afterRender } from './screens.js';
 import { esc, icon, sheet, closeSheet, toast } from './ui.js';
 import * as SK from './skills.js';
+import * as ST from './study.js';
 import { seedIfEmpty } from './seed.js';
 
 const TABS = [['home', 'Home'], ['skills', 'Skills'], ['study', 'Study'], ['port', 'Portfolio'], ['prog', 'Progress']];
@@ -102,6 +103,7 @@ export function go(to, dirOverride) {
   if (old) { old.className = 'scr out-' + (dir === 'zoom' ? 'fwd' : dir); setTimeout(() => old.remove(), 330); }
   render(to, dir === 'zoom' ? 'in-zoom' : 'in-' + dir);
   placeBubble(true);
+  ST.tick();
 }
 function refresh() {
   const cur = $('#screens .scr:last-child');
@@ -111,6 +113,7 @@ function refresh() {
   el.scrollTop = top;
   cur.remove();
   el.querySelectorAll('.fade').forEach(f => f.style.animation = 'none');
+  ST.tick();
 }
 
 function onAct(e) {
@@ -132,6 +135,15 @@ function onAct(e) {
     challenge: () => SK.toggleChallenge(arg),
     'res-add': () => SK.editResource(null, arg),
     'res-edit': () => SK.editResource(arg),
+    stsub: () => { ST.ui.sub = Number(arg); refresh(); },
+    stlen: () => arg === 'custom' ? ST.customGoal() : ST.setGoal(Number(arg)),
+    stpick: ST.pickTopic,
+    stuse: () => ST.useTopic(arg),
+    sttoggle: ST.toggle,
+    stfinish: ST.finish,
+    stcancel: () => ST.cancel(b),
+    stedit: () => ST.editSession(arg),
+    stadd: () => ST.editSession(null),
   };
   if (A[act]) { e.preventDefault(); A[act](); }
 }
@@ -207,6 +219,7 @@ async function start(user) {
   db.pull().then(ok => { if (ok && seedIfEmpty()) toast('Your starter roadmap is ready'); }).catch(() => {});
   checkUpdate();
   window.AK = { go, refresh };
+  ST.startTicker();
 }
 
 async function boot() {

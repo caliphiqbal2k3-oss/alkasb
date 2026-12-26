@@ -127,3 +127,8 @@ nav.tabbar .tab.on svg{opacity:0}
 .soon b{font-size:16px}
 
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+
+/* study timer shown in the menu while a session is going */
+nav.tabbar .tab.live span{color:#F3DD8E;font-variant-numeric:tabular-nums;font-weight:800}
+nav.tabbar .tab.live:not(.paused) svg{animation:breathe 2s ease-in-out infinite}
+nav.tabbar .tab.live.paused span{color:#E9D9B8}
