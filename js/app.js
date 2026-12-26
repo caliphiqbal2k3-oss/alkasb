@@ -9,6 +9,7 @@ import * as WK from './week.js';
 import * as HM from './home.js';
 import * as PT from './portfolio.js';
 import * as W from './score.js';
+import * as RM from './reminders.js';
 import { seedIfEmpty, seedExtras } from './seed.js';
 
 const TABS = [['home', 'Home'], ['skills', 'Skills'], ['study', 'Study'], ['port', 'Portfolio'], ['prog', 'Progress']];
@@ -185,6 +186,7 @@ function openSettings() {
     <details style="border-radius:14px;background:#fff;border:1px solid #EADFC9;padding:0 12px"><summary style="list-style:none;height:46px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer">Readiness weights <span class="muted" style="margin-left:auto">${Object.values(W.weights()).join(' / ')}</span></summary>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:12px">${[['skills', 'Skills'], ['projects', 'Projects'], ['cert', 'Certificate'], ['career', 'Career']].map(([k, n]) => `<label class="field" style="font-size:11px">${n}<input name="w_${k}" type="number" inputmode="numeric" min="0" max="100" value="${W.weights()[k]}" style="padding:0 8px"></label>`).join('')}</div>
       <div class="muted" style="padding-bottom:12px">The four numbers must add up to 100.</div></details>
+    ${RM.section(p)}
     <button class="btn btn-teal press" data-save>Save</button>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px">
       <button class="link" data-check>${icon('refresh', '#0F3D3E', 15)} Check for update</button>
@@ -197,11 +199,12 @@ function openSettings() {
     if (!(goal >= 1 && goal <= 40)) { toast('Weekly goal: 1 to 40 hours'); return; }
     const w = {}; for (const k of ['skills', 'projects', 'cert', 'career']) w[k] = Math.round(Number(el.querySelector(`[name=w_${k}]`).value) || 0);
     if (Object.values(w).some(v => v < 0) || Object.values(w).reduce((x, y) => x + y, 0) !== 100) { toast('Readiness weights must add up to 100'); return; }
-    db.saveProfile({ name: el.querySelector('[name=name]').value.trim() || 'Khalifa', ready_by, graduation, weekly_goal_min: Math.round(goal * 60), weights: w });
+    db.saveProfile({ name: el.querySelector('[name=name]').value.trim() || 'Khalifa', ready_by, graduation, weekly_goal_min: Math.round(goal * 60), weights: w, ...RM.values(el), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dubai' });
     closeSheet(); toast('Saved'); refresh();
   };
   el.querySelectorAll('input').forEach(i => i.addEventListener('keydown', ev => { if (ev.key === 'Enter') el.querySelector('[data-save]').click(); }));
   el.querySelector('[data-check]').onclick = () => checkUpdate(true);
+  RM.bind(el);
   el.querySelector('[data-out]').onclick = async () => { await db.sb.auth.signOut(); location.reload(); };
 }
 
@@ -244,6 +247,8 @@ async function start(user) {
   db.setUser(user.id);
   db.sb.auth._email = user.email;
   if (!$('#screens')) buildShell();
+  const h = location.hash.slice(1);
+  if (TABS.some(([k]) => k === h)) { state.scr = h; history.replaceState(null, '', location.pathname); }
   $('#screens').innerHTML = '';
   render(state.scr, 'in-fwd');
   placeBubble();
@@ -259,6 +264,7 @@ async function boot() {
   if ('serviceWorker' in navigator) {
     try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { console.warn('sw', e); }
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    navigator.serviceWorker.addEventListener('message', (e) => { const t = e.data && e.data.go; if (t && TABS.some(([k]) => k === t) && db.userId()) go(t); });
   }
   window.addEventListener('online', netNote);
   window.addEventListener('offline', netNote);
