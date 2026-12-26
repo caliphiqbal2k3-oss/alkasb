@@ -3,6 +3,10 @@ import * as db from './db.js';
 import { esc, icon, tree, STAGES, stageOf, daysBetween } from './ui.js';
 import * as SK from './skills.js';
 import * as ST from './study.js';
+import * as WK from './week.js';
+import { homeBody } from './home.js';
+import { portBody } from './portfolio.js';
+import { progBody } from './progress.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -18,11 +22,8 @@ function header(sub, title, { avatar = false, back = null } = {}) {
 }
 const scene = (img) => `<div class="scene-wrap"><img class="scene" src="img/${img}.jpg" alt=""></div>`;
 
-// readiness: skills 50 / projects 20 / certificate 15 / career 15 (weights editable later); projects, cert, career arrive in step 6
-export function readiness() {
-  const w = (db.profile() || {}).weights || { skills: 50, projects: 20, cert: 15, career: 15 };
-  return Math.round((Number(w.skills) || 0) * SK.skillsScore());
-}
+export { readiness } from './score.js';
+import { readiness } from './score.js';
 
 function countdownCard() {
   const p = db.profile() || {};
@@ -69,7 +70,7 @@ export const SCREENS = {
     ${header('AL KASB · الكسب', `Let's go, ${esc((db.profile() || {}).name || 'Khalifa')}`, { avatar: true })}
     <div style="height:56px"></div>
     ${countdownCard()}
-    ${soon(5, 'Your daily plan', ['Today\'s tasks', 'Next milestone', 'This week', 'Streak', 'Today\'s line'])}
+    ${homeBody()}
   </div><img class="footer-art" src="img/footer.jpg" alt="">`,
   skills: () => `${scene('skills')}<div class="pad">${header('YOUR ROADMAP', 'Skills')}<div style="height:48px"></div>${SK.skillsBody()}</div>`,
   skill: () => {
@@ -78,16 +79,14 @@ export const SCREENS = {
       ${s ? `<button data-act="skill-edit:${s.id}" class="press" style="align-self:flex-end;margin-top:-4px;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:99px;background:rgba(251,244,228,.95);border:1px solid #E5D6B3;font-size:13px;font-weight:800;color:#0F3D3E;box-shadow:0 4px 10px rgba(16,40,42,.08)">${icon('edit', '#0F3D3E', 14, 2.2)}Edit skill</button>` : ''}
       <div style="height:6px"></div>${SK.skillBody()}</div>`;
   },
-  study: () => `<div class="pad">${header('FOCUS SESSION', 'Study')}${ST.studyBody()}
-    ${soon(4, 'My Week', ['Classes, gym, WINGRA, hostel', 'Exam dates', 'Suggested study slots'])}</div>`,
-  port: () => `${scene('port')}<div class="pad">${header('PROOF OF YOUR SKILLS', 'Portfolio')}<div style="height:56px"></div>
-    ${soon(6, 'Projects, certificates, career', ['Project cards', 'Gold medals', 'Career checklist'])}</div>`,
+  study: () => `<div class="pad">${header(ST.ui.sub === 2 ? 'YOUR SCHEDULE' : 'FOCUS SESSION', 'Study')}${ST.studyBody()}</div>`,
+  port: () => `${scene('port')}<div class="pad">${header('PROOF OF YOUR SKILLS', 'Portfolio')}<div style="height:48px"></div>${portBody()}</div>`,
   prog: () => `<div class="pad">${header("HOW YOU'RE GROWING", 'Progress')}
-    ${soon(7, 'Your growth', ['Hours vs plan', 'Heatmap', 'Records', 'Weekly review', 'Monthly story'])}</div><img class="footer-art" src="img/footer.jpg" alt="">`,
+    ${progBody()}</div><img class="footer-art" src="img/footer.jpg" alt="">`,
 };
 
 export function afterRender(name, root) {
-  if (name === 'home') {
+  if (name === 'home' && /\bin-/.test(root.className)) {
     const el = root.querySelector('#days');
     if (el) import('./ui.js').then(u => u.countUp(el, Number(el.textContent)));
   }

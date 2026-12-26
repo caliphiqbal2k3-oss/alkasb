@@ -132,3 +132,4 @@ nav.tabbar .tab.on svg{opacity:0}
 nav.tabbar .tab.live span{color:#F3DD8E;font-variant-numeric:tabular-nums;font-weight:800}
 nav.tabbar .tab.live:not(.paused) svg{animation:breathe 2s ease-in-out infinite}
 nav.tabbar .tab.live.paused span{color:#E9D9B8}
+.sheet>*{flex-shrink:0}

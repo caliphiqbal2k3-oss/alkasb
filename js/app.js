@@ -5,7 +5,11 @@ import { SCREENS, afterRender } from './screens.js';
 import { esc, icon, sheet, closeSheet, toast } from './ui.js';
 import * as SK from './skills.js';
 import * as ST from './study.js';
-import { seedIfEmpty } from './seed.js';
+import * as WK from './week.js';
+import * as HM from './home.js';
+import * as PT from './portfolio.js';
+import * as W from './score.js';
+import { seedIfEmpty, seedExtras } from './seed.js';
 
 const TABS = [['home', 'Home'], ['skills', 'Skills'], ['study', 'Study'], ['port', 'Portfolio'], ['prog', 'Progress']];
 const ORDER = ['home', 'skills', 'skill', 'study', 'port', 'prog'];
@@ -144,6 +148,25 @@ function onAct(e) {
     stcancel: () => ST.cancel(b),
     stedit: () => ST.editSession(arg),
     stadd: () => ST.editSession(null),
+    wkday: () => { WK.ui.day = Number(arg); refresh(); },
+    wkadd: () => WK.editBlock(null),
+    wkedit: () => WK.editBlock(arg),
+    wkexam: () => WK.editExam(arg),
+    wkexamadd: () => WK.editExam(null),
+    wkstudy: () => { const m = Number(arg); ST.ui.sub = 0; if (!ST.active()) ST.setGoal(m); if (state.scr === 'study') refresh(); else go('study'); },
+    hmstart: () => { ST.ui.sub = 0; if (state.scr === 'study') refresh(); else go('study'); },
+    hmuse: () => { ST.useTopic(arg); ST.ui.sub = 0; go('study'); },
+    hmtask: () => HM.toggleTask(arg),
+    hmtaskedit: () => HM.addTask(arg),
+    hmtaskadd: () => HM.addTask(null),
+    ptsub: () => { PT.ui.sub = Number(arg); refresh(); },
+    ptedit: () => PT.editProject(arg),
+    ptadd: () => PT.editProject(null),
+    ctedit: () => PT.editCert(arg),
+    ctadd: () => PT.editCert(null),
+    crtick: () => PT.toggleCareer(arg),
+    credit: () => PT.editCareer(arg),
+    cradd: () => PT.editCareer(null),
   };
   if (A[act]) { e.preventDefault(); A[act](); }
 }
@@ -158,13 +181,23 @@ function openSettings() {
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <label class="field">Job-ready by<input name="ready_by" type="date" value="${esc(p.ready_by || '2027-09-01')}"></label>
       <label class="field">Graduation<input name="graduation" type="date" value="${esc(p.graduation || '2027-12-31')}"></label></div>
+    <label class="field">Weekly study goal (hours)<input name="goal" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="${Math.round((p.weekly_goal_min || 300) / 30) / 2}"></label>
+    <details style="border-radius:14px;background:#fff;border:1px solid #EADFC9;padding:0 12px"><summary style="list-style:none;height:46px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer">Readiness weights <span class="muted" style="margin-left:auto">${Object.values(W.weights()).join(' / ')}</span></summary>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:12px">${[['skills', 'Skills'], ['projects', 'Projects'], ['cert', 'Certificate'], ['career', 'Career']].map(([k, n]) => `<label class="field" style="font-size:11px">${n}<input name="w_${k}" type="number" inputmode="numeric" min="0" max="100" value="${W.weights()[k]}" style="padding:0 8px"></label>`).join('')}</div>
+      <div class="muted" style="padding-bottom:12px">The four numbers must add up to 100.</div></details>
     <button class="btn btn-teal press" data-save>Save</button>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px">
       <button class="link" data-check>${icon('refresh', '#0F3D3E', 15)} Check for update</button>
       <span class="muted">Version ${VERSION}</span></div>
     <button class="btn press" style="border:1.5px solid #E5D6B3;color:#B42318" data-out>${icon('out', '#B42318', 18)} Sign out</button>`, { label: 'Settings' });
   el.querySelector('[data-save]').onclick = () => {
-    db.saveProfile({ name: el.querySelector('[name=name]').value.trim() || 'Khalifa', ready_by: el.querySelector('[name=ready_by]').value, graduation: el.querySelector('[name=graduation]').value });
+    const ready_by = el.querySelector('[name=ready_by]').value, graduation = el.querySelector('[name=graduation]').value;
+    if (!ready_by || !graduation) { toast('Both dates are needed'); return; }
+    const goal = Number(el.querySelector('[name=goal]').value);
+    if (!(goal >= 1 && goal <= 40)) { toast('Weekly goal: 1 to 40 hours'); return; }
+    const w = {}; for (const k of ['skills', 'projects', 'cert', 'career']) w[k] = Math.round(Number(el.querySelector(`[name=w_${k}]`).value) || 0);
+    if (Object.values(w).some(v => v < 0) || Object.values(w).reduce((x, y) => x + y, 0) !== 100) { toast('Readiness weights must add up to 100'); return; }
+    db.saveProfile({ name: el.querySelector('[name=name]').value.trim() || 'Khalifa', ready_by, graduation, weekly_goal_min: Math.round(goal * 60), weights: w });
     closeSheet(); toast('Saved'); refresh();
   };
   el.querySelectorAll('input').forEach(i => i.addEventListener('keydown', ev => { if (ev.key === 'Enter') el.querySelector('[data-save]').click(); }));
@@ -216,7 +249,7 @@ async function start(user) {
   placeBubble();
   netNote();
   db.onChange(() => refresh());
-  db.pull().then(ok => { if (ok && seedIfEmpty()) toast('Your starter roadmap is ready'); }).catch(() => {});
+  db.pull().then(ok => { if (!ok) return; const a = seedIfEmpty(); seedExtras(); if (a) toast('Your starter roadmap is ready'); }).catch(() => {});
   checkUpdate();
   window.AK = { go, refresh };
   ST.startTicker();

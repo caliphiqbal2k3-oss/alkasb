@@ -2,6 +2,7 @@
 import * as db from './db.js';
 import { esc, icon, tree, sheet, closeSheet, toast } from './ui.js';
 import * as SK from './skills.js';
+import * as WK from './week.js';
 
 export const ui = { sub: 0 };
 const KEY = () => `ak:${db.userId() || 'x'}:timer`;
@@ -263,4 +264,4 @@ function sessionsView() {
     <button data-act="stadd" class="btn btn-line press fade d4" style="height:50px;border-radius:16px;font-size:14px">+ Add a past session</button>`;
 }
 
-export function studyBody() { return `${seg(['Focus', 'Sessions'], ui.sub)}${ui.sub === 0 ? focusView() : sessionsView()}`; }
+export function studyBody() { return `${seg(['Focus', 'Sessions', 'My Week'], ui.sub)}${[focusView, sessionsView, WK.weekBody][ui.sub]()}`; }

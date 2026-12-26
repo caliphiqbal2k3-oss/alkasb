@@ -56,3 +56,28 @@ export function seedIfEmpty() {
   });
   return true;
 }
+
+// starter projects, certificate and career steps (only once: never re-added after you delete them)
+export function seedExtras() {
+  let added = false;
+  const sk = (n) => db.all('skills').find(s => s.name === n)?.id || null;
+  if (!db.everHad('projects')) {
+    [['UAE tourism report', 'Excel', '2027-03-31', 'Clean UAE tourism data from Bayanat and summarise it with pivot tables and charts.'],
+     ['UAE inflation dashboard', 'Power BI', '2027-06-30', 'An interactive dashboard showing how UAE prices changed over the years.'],
+     ['Sales analysis with SQL', 'SQL', '2027-08-31', 'Answer real business questions from a sales database, then show the results in Power BI.']]
+      .forEach(([title, s, due, description]) => db.put('projects', { title, skill_id: sk(s), due, description, status: 'Idea' }));
+    added = true;
+  }
+  if (!db.everHad('certificates')) {
+    db.put('certificates', { title: 'Microsoft PL-300 (Power BI Data Analyst)', target: '2027-09-15', progress: 0, passed: false, optional: false });
+    db.put('certificates', { title: 'Google Data Analytics Certificate', target: null, progress: 0, passed: false, optional: true });
+    added = true;
+  }
+  if (!db.everHad('career_items')) {
+    ['Write a one-page CV', 'Get the CV checked by the university careers office', 'Complete LinkedIn: photo, headline and about', 'Add skills and projects to LinkedIn',
+     'Post each finished project on LinkedIn', 'Practise common interview questions', 'Set job alerts on LinkedIn and Bayt', 'Apply for 5 internships or graduate roles']
+      .forEach((title, i) => db.put('career_items', { title, done: false, sort: i }));
+    added = true;
+  }
+  return added;
+}

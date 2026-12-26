@@ -24,6 +24,7 @@ export function userId() { return uid; }
 // ---------- reading ----------
 export function all(table) { return read(table, []).filter(r => !r.deleted); }
 export function get(table, id) { return read(table, []).find(r => r.id === id && !r.deleted) || null; }
+export function everHad(table) { return read(table, []).length > 0; }
 export function profile() { return read('profile', null); }
 
 // ---------- writing (local first, then queued for the server) ----------
