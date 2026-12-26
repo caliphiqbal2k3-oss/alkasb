@@ -3,9 +3,11 @@ import * as db from './db.js';
 import { VERSION } from './config.js';
 import { SCREENS, afterRender } from './screens.js';
 import { esc, icon, sheet, closeSheet, toast } from './ui.js';
+import * as SK from './skills.js';
+import { seedIfEmpty } from './seed.js';
 
 const TABS = [['home', 'Home'], ['skills', 'Skills'], ['study', 'Study'], ['port', 'Portfolio'], ['prog', 'Progress']];
-const ORDER = ['home', 'skills', 'excel', 'study', 'port', 'prog'];
+const ORDER = ['home', 'skills', 'skill', 'study', 'port', 'prog'];
 const state = { scr: 'home', pop: 0 };
 const $ = (s, r = document) => r.querySelector(s);
 
@@ -67,7 +69,7 @@ function buildShell() {
   window.addEventListener('resize', placeBubble);
 }
 
-function tabOf(scr) { return scr === 'excel' ? 'skills' : scr; }
+function tabOf(scr) { return scr === 'skill' ? 'skills' : scr; }
 function placeBubble(pop = false) {
   const act = tabOf(state.scr), btn = $(`nav.tabbar [data-tab="${act}"]`), nav = $('nav.tabbar');
   if (!btn || !nav) return;
@@ -114,9 +116,24 @@ function refresh() {
 function onAct(e) {
   const b = e.target.closest('[data-act]');
   if (!b) return;
-  const act = b.dataset.act;
-  if (act.startsWith('go:')) go(act.slice(3));
-  else if (act === 'settings') openSettings();
+  const [act, arg] = [b.dataset.act.split(':')[0], b.dataset.act.split(':').slice(1).join(':')];
+  const A = {
+    go: () => go(arg, arg === 'skills' && state.scr === 'skill' ? 'back' : undefined),
+    settings: openSettings,
+    sksub: () => { SK.ui.sub = Number(arg); refresh(); },
+    skill: () => { SK.ui.skillId = arg; go('skill', 'zoom'); },
+    'skill-add': () => SK.editSkill(null),
+    'skill-edit': () => SK.editSkill(arg),
+    'stage-edit': () => SK.editStage(arg),
+    'stage-add': () => SK.editStage(null, arg),
+    topic: () => SK.toggleTopic(arg),
+    'topic-edit': () => SK.editTopic(arg),
+    'topic-add': () => SK.editTopic(null, arg),
+    challenge: () => SK.toggleChallenge(arg),
+    'res-add': () => SK.editResource(null, arg),
+    'res-edit': () => SK.editResource(arg),
+  };
+  if (A[act]) { e.preventDefault(); A[act](); }
 }
 
 // ---------- settings ----------
@@ -187,8 +204,9 @@ async function start(user) {
   placeBubble();
   netNote();
   db.onChange(() => refresh());
-  db.pull().catch(() => {});
+  db.pull().then(ok => { if (ok && seedIfEmpty()) toast('Your starter roadmap is ready'); }).catch(() => {});
   checkUpdate();
+  window.AK = { go, refresh };
 }
 
 async function boot() {

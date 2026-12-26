@@ -1,6 +1,7 @@
 // AL KASB · screens. Step 1: Home countdown is live; the other tabs show what comes in later steps.
 import * as db from './db.js';
 import { esc, icon, tree, STAGES, stageOf, daysBetween } from './ui.js';
+import * as SK from './skills.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -16,7 +17,11 @@ function header(sub, title, { avatar = false, back = null } = {}) {
 }
 const scene = (img) => `<div class="scene-wrap"><img class="scene" src="img/${img}.jpg" alt=""></div>`;
 
-export function readiness() { return 0; } // filled in step 5 (skills 50 / projects 20 / cert 15 / career 15)
+// readiness: skills 50 / projects 20 / certificate 15 / career 15 (weights editable later); projects, cert, career arrive in step 6
+export function readiness() {
+  const w = (db.profile() || {}).weights || { skills: 50, projects: 20, cert: 15, career: 15 };
+  return Math.round((Number(w.skills) || 0) * SK.skillsScore());
+}
 
 function countdownCard() {
   const p = db.profile() || {};
@@ -65,8 +70,13 @@ export const SCREENS = {
     ${countdownCard()}
     ${soon(5, 'Your daily plan', ['Today\'s tasks', 'Next milestone', 'This week', 'Streak', 'Today\'s line'])}
   </div><img class="footer-art" src="img/footer.jpg" alt="">`,
-  skills: () => `${scene('skills')}<div class="pad">${header('YOUR ROADMAP', 'Skills')}<div style="height:56px"></div>
-    ${soon(2, 'Skills Journey', ['Excel → Power BI → SQL', 'Stages and topics', 'Stage challenges', 'Resources'])}</div>`,
+  skills: () => `${scene('skills')}<div class="pad">${header('YOUR ROADMAP', 'Skills')}<div style="height:48px"></div>${SK.skillsBody()}</div>`,
+  skill: () => {
+    const s = db.get('skills', SK.ui.skillId);
+    return `${scene('skills')}<div class="pad">${header(s ? esc((SK.statusOf(s)[0] + ' · ' + (s.focus_start ? s.focus_start.slice(0, 4) : '')).toUpperCase()) : 'SKILL', esc(s ? s.name : 'Skill'), { back: 'go:skills' })}
+      ${s ? `<button data-act="skill-edit:${s.id}" class="press" style="align-self:flex-end;margin-top:-4px;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:99px;background:rgba(251,244,228,.95);border:1px solid #E5D6B3;font-size:13px;font-weight:800;color:#0F3D3E;box-shadow:0 4px 10px rgba(16,40,42,.08)">${icon('edit', '#0F3D3E', 14, 2.2)}Edit skill</button>` : ''}
+      <div style="height:6px"></div>${SK.skillBody()}</div>`;
+  },
   study: () => `<div class="pad">${header('FOCUS SESSION', 'Study')}
     ${soon(3, 'Focus timer and sessions', ['25 / 45 / 60 min sessions', 'Growing sprout', 'What did you learn?', 'Session history'])}
     ${soon(4, 'My Week', ['Classes, gym, WINGRA, hostel', 'Exam dates', 'Suggested study slots'])}</div>`,
